@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>App Supabase - Transformadores</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body { font-family: Arial; max-width: 700px; margin: 40px auto; }
+    input, button { padding: 8px; margin: 4px; }
+    #app { display: none; }
+    table { border-collapse: collapse; width: 100%; margin-top: 10px; }
+    th, td { border: 1px solid #ccc; padding: 6px; text-align: left; }
+    th { background: #f5f5f5; }
+  </style>
+</head>
+<body>
+  <h2>Transformadores - Supabase</h2>
+
+  <div id="auth">
+    <h3>Iniciar sesión / Registrarse</h3>
+    <input id="email" placeholder="Correo electrónico">
+    <input id="password" type="password" placeholder="Contraseña">
+    <button onclick="login()">Iniciar sesión</button>
+    <button onclick="register()">Registrarse</button>
+  </div>
+
+  <div id="app">
+    <h3>Bienvenido</h3>
+    <button onclick="logout()">Cerrar sesión</button>
+    <h4>Lista de transformadores</h4>
+    <button onclick="cargarTransformadores()">🔄 Actualizar</button>
+
+    <table id="tabla">
+      <thead><tr><th>ID</th><th>Nombre</th><th>Potencia</th><th>Tensión</th></tr></thead>
+      <tbody></tbody>
+    </table>
+
+    <h4>Agregar transformador</h4>
+    <input id="nombre" placeholder="Nombre">
+    <input id="potencia" placeholder="Potencia">
+    <input id="tension" placeholder="Tensión">
+    <button onclick="agregarTransformador()">➕ Agregar</button>
+  </div>
+
+  <script>
+    // 🔧 Configura tus credenciales
+    const SUPABASE_URL = "https://iclkmzteimbwiatycvci.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImljbGttenRlaW1id2lhdHljdmNpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjE4NjExMTIsImV4cCI6MjA3NzQzNzExMn0.YWjQPNnZek14CIaRO256cl-_GgKdCTjMgaWGcCbl5qg";
+
+    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    // === Autenticación ===
+    async function login() {
+      const email = emailInput.value;
+      const password = passwordInput.value;
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) return alert("Error al iniciar sesión: " + error.message);
+      mostrarApp();
+    }
+
+    async function register() {
+      const email = emailInput.value;
+      const password = passwordInput.value;
+      const { error } = await supabase.auth.signUp({ email, password });
+      if (error) return alert("Error al registrarse: " + error.message);
+      alert("Usuario registrado. Verifica tu correo antes de iniciar sesión.");
+    }
+
+    async function logout() {
+      await supabase.auth.signOut();
+      document.getElementById("auth").style.display = "block";
+      document.getElementById("app").style.display = "none";
+    }
+
+    async function mostrarApp() {
+      document.getElementById("auth").style.display = "none";
+      document.getElementById("app").style.display = "block";
+      cargarTransformadores();
+    }
+
+    // === Tabla Transformador ===
+    async function cargarTransformadores() {
+      const { data, error } = await supabase.from("transformador").select("*");
+      if (error) return alert("Error al leer datos: " + error.message);
+
+      const tbody = document.querySelector("#tabla tbody");
+      tbody.innerHTML = "";
+      data.forEach(t => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td>${t.id}</td><td>${t.serie}</td><td>${t.marca}</td><td>${t.modelo}</td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function agregarTransformador() {
+      const nombre = document.getElementById("nombre").value;
+      const potencia = document.getElementById("potencia").value;
+      const tension = document.getElementById("tension").value;
+
+      const { error } = await supabase.from("transformador").insert([{ nombre, potencia, tension }]);
+      if (error) return alert("Error al insertar: " + error.message);
+
+      document.getElementById("nombre").value = "";
+      document.getElementById("potencia").value = "";
+      document.getElementById("tension").value = "";
+      cargarTransformadores();
+    }
+
+    // === Mantener sesión ===
+    supabase.auth.onAuthStateChange((_event, session) => {
+      if (session) mostrarApp();
+      else logout();
+    });
+  </script>
+</body>
+</html>
